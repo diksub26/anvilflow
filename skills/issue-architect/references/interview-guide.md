@@ -24,10 +24,14 @@ Pakai panduan ini ketika permintaan user masih punya bagian yang belum jelas seb
 - Assignee: tawarkan `@me` sebagai default, username lain, atau dibiarkan kosong.
 - Link dokumen atau tiket: tanyakan apakah ada tautan yang perlu dilampirkan, seperti tiket Asana, Jira, Linear, PRD, Figma, Google Docs, Notion, ERD, atau issue/PR GitHub terkait.
 
-### 3. Scope, Kontrak, dan Edge Case
+### 3. Scope, Skema Data, Kontrak, dan Edge Case
 
 - Scope dan dampak lintas modul/service: pastikan area mana saja yang tersentuh, apa yang masuk *out of scope*, serta apakah consumer terdampak ikut diubah di issue ini atau dipisah ke sub-issue lain.
-- Untuk `feat` dan `refactor`: pastikan kontrak antarmuka (endpoint, event, CLI, atau UI), format input/output, aturan validasi bisnis, penanganan error utama (duplikat, not found, retry/idempotency), serta kebutuhan auth/otorisasi.
+- **Skema Data / ERD (hanya bila task/repo mengakses atau mengubah database langsung — lewati untuk repo FE yang hanya mengonsumsi API):**
+  - Audit repo lokal lebih dulu (`agent-rules/database.md`, `migrations/`, `prisma/`, `queries/`, `repo/`, model/struct).
+  - Jika tersedia MCP database: **wajib tanya user** MCP mana yang dipilih bila ada **> 1 MCP database**; jika hanya 1 MCP, gunakan secara **read-only** (`INFORMATION_SCHEMA` / katalog schema, tanpa DDL/mutasi) untuk verifikasi tabel eksisting. Jika **tidak ada MCP**, andalkan hasil audit repo lokal dan minta DDL/referensi tambahan ke user hanya jika info repo belum lengkap.
+  - Konfirmasi apakah fitur memakai tabel eksisting saja atau butuh tabel/kolom/relasi baru, lalu proaktif tawarkan rekomendasi rancangan ERD (Mermaid `erDiagram`) beserta constraint/index penting. Khusus `autonomous`, pastikan status skema sudah final (atau tercatat perlu diselaraskan ke tools database governance repo).
+- Untuk `feat` dan `refactor`: kunci kontrak antarmuka ringkas (method + path, event, CLI, atau UI), kebutuhan auth/otorisasi, field input/output inti, aturan validasi bisnis, serta penanganan error utama (duplikat, not found, retry/idempotency). Khusus task FE yang mengonsumsi API BE yang sudah ada, minta sumber spec BE (URL OpenAPI/Scalar, file Postman, atau issue/PR BE): jika sumbernya berada di `localhost`/intranet/file lokal atau untuk mode `autonomous` (agent cloud tidak bisa akses lokal), **ekstrak kontrak ringkas khusus endpoint yang relevan** dan masukkan ke body issue.
 - Untuk `bug`: pastikan langkah reproduksi atau input pemicu, perilaku aktual dibanding ekspektasi, dan apakah kontrak existing harus tetap kompatibel.
 
 ### 4. Kontrol Tahap Develop dan Branching

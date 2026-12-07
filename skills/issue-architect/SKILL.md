@@ -2,7 +2,8 @@
 name: issue-architect
 description: >-
   Membuat GitHub Issue (standalone, parent/epic, atau sub-issue) terstruktur di
-  repositori mana saja secara interaktif bersama user (interview ringan,
+  repositori mana saja secara interaktif bersama user (interview ringan, audit
+  schema DB lokal/MCP read-only, rekomendasi ERD Mermaid & kontrak API ringkas,
   klasifikasi tugas, penentuan Development Mode untuk tahap implementasi, model
   routing plan, review draft sebelum publish, serta checklist wajib Pre-Human
   Review Gate). Gunakan saat user meminta membuat issue, memecah epic/fitur
@@ -33,7 +34,22 @@ Pastikan lima hal ini sudah jelas sebelum menyusun draft:
 2. Pemecahan sub-issue (khusus Parent): kumpulkan langkah yang diinginkan user, dan ajukan saran pemecahan sub-issue yang logis bila user belum memecahnya.
 3. Assignee: default `@me`, username lain, atau kosong.
 4. Link dokumen atau tiket: tanyakan apakah ada link Asana, Jira, Linear, PRD, Figma, ERD, atau issue/PR terkait untuk dilampirkan.
-5. Scope, kontrak, dan `Development Mode`: tentukan apakah tahap implementasi dikerjakan secara `autonomous` (agent/scheduler) atau `harness` (interaktif di IDE), lalu kunci area/service terdampak, kontrak/edge case, dan base branch PR.
+5. Scope, kontrak, dan `Development Mode`: tentukan apakah tahap implementasi dikerjakan secara `autonomous` (agent/scheduler) atau `harness` (interaktif di IDE), lalu kunci area/service terdampak, skema data/kontrak/edge case, dan base branch PR.
+
+#### Audit Schema DB, ERD & Kontrak API (Kondisional)
+
+- **Audit Schema DB & Rekomendasi ERD (khusus task yang mengakses/mengubah database langsung — lewati untuk repo FE yang hanya mengonsumsi API):**
+  1. **Audit repo lokal terlebih dahulu:** cari definisi schema di repo (`agent-rules/database.md`, `migrations/`, `sql/`, `prisma/`, `queries/`, `repo/`, atau struct/model) untuk mengenali konvensi penamaan, driver DB, dan tabel eksisting terkait.
+  2. **Audit via MCP database (opsional, jika tersedia):**
+     - Jika tersedia **> 1 MCP database**, **wajib tanya user** MCP mana yang ingin digunakan sebelum menjalankan query (jangan asal query tanpa izin, terutama jika ada koneksi production vs staging).
+     - Jika tersedia **tepat 1 MCP database**, lakukan inspeksi **read-only** (`SELECT` / `INFORMATION_SCHEMA` / katalog schema; **dilarang** menjalankan DDL atau mutasi data) untuk memverifikasi kolom, tipe data, PK/FK, dan constraint aktual pada tabel terkait.
+     - Jika **tidak ada MCP database**, andalkan hasil audit repo lokal; minta DDL/daftar kolom atau link ERD/governance ke user hanya bila masih ada informasi yang belum tercatat di repo.
+  3. **Proaktif rekomendasikan ERD:** dari hasil audit, ajukan rekomendasi rancangan **ERD (Mermaid `erDiagram`)** bila ada tabel/kolom/relasi baru (atau relasi lintas tabel yang perlu kejelasan) agar user tinggal meninjau dan mengoreksi di Tahap 3. Jika repo memiliki tools database governance terpisah, cantumkan catatan bahwa ERD di issue adalah rancangan diskusi yang tetap diselaraskan ke tools governance tersebut.
+- **Kontrak API Ringkas (khusus task yang membuat, mengubah, atau mengonsumsi API):**
+  - Jika membuat/mengubah API (atau kerja paralel FE sebelum API BE jadi), susun tabel **Kontrak API Ringkas** untuk disepakati di Tahap 3.
+  - Jika kontrak API sudah dibuat oleh BE duluan (OpenAPI/Scalar, Postman, file lokal, atau issue/PR BE):
+    - **Ekstrak & sematkan langsung di body issue** khusus untuk endpoint yang relevan (method, path, auth, request/response inti, error utama) **terutama bila sumber spec berada di `localhost`, jaringan intranet/VPN, file lokal, atau `Development Mode` adalah `autonomous`** (karena agent eksekusi di cloud/remote tidak dapat mengakses endpoint lokal).
+    - Jika sumber spec sudah ada di repo yang sama atau issue/PR GitHub yang pasti bisa diakses agent eksekusi, cukup tautkan referensinya (atau tetap ekstrak ringkas bila ingin issue sepenuhnya *self-contained*).
 
 Jika semua poin di atas sudah tercantum di prompt user, langsung masuk ke Tahap 2.
 
@@ -57,7 +73,7 @@ Cocokkan `Execution Skill` dengan skill yang tersedia di repo target (jika ada).
 1. Ambil template yang sesuai:
    - Parent / Epic Issue: baca [`assets/parent-issue.template.md`](./assets/parent-issue.template.md)
    - Standalone / Sub-Issue: baca [`assets/execution-issue.template.md`](./assets/execution-issue.template.md)
-2. Sesuaikan perintah verifikasi dan referensi lokal pada template dengan stack repo target.
+2. Sesuaikan perintah verifikasi dan referensi lokal pada template dengan stack repo target. Sertakan hanya sub-bagian opsional yang relevan (**Skema Data / ERD** hanya bila mengakses/mengubah DB langsung; **Kontrak API Ringkas** diisi atau diekstrak dari spec BE bila endpoint spec berada di lokal/intranet atau untuk mode `autonomous`), lalu hapus bagian opsional yang tidak relevan.
 3. Kirim draft ke user sebelum menjalankan `gh issue create`. Tampilkan judul, hierarki (`Standalone`, `Parent`, atau `Sub-issue dari #<num>`), assignee, daftar label (termasuk ada atau tidaknya `agent:ready`), link dokumen/tiket, serta isi body draft (atau ringkasan terstruktur plus detail per sub-issue untuk Parent).
 4. Tunggu persetujuan atau revisi dari user. Jangan jalankan `gh issue create` sebelum draft disetujui, kecuali user memang meminta langsung dibuat tanpa review draft.
 
@@ -71,7 +87,7 @@ Setelah draft disetujui, baca [`references/bot-and-labels.md`](./references/bot-
 
 ## Checklist Akhir
 
-- [ ] Semua ambiguitas kontrak dan scope sudah terjawab (khusus `autonomous`: tanpa celah ambigu).
+- [ ] Semua ambiguitas kontrak, skema data/ERD (bila menyentuh DB/API), dan scope sudah terjawab (khusus `autonomous`: tanpa celah ambigu).
 - [ ] Draft issue sudah disetujui user sebelum dipublish ke GitHub.
 - [ ] Assignee, hierarki (parent/sub-issue), dan link dokumen/tiket (jika ada) sudah terpasang.
 - [ ] Bagian `Agent Metadata` dan `Pre-Human Review Gate` terpasang di setiap issue eksekusi dan sub-issue.
