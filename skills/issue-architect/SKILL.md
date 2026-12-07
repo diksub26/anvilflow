@@ -68,14 +68,19 @@ Cocokkan `Execution Skill` dengan skill yang tersedia di repo target (jika ada).
 - Menengah (multi-layer, migrasi modul, bug lintas layer): `Plan=High, Implement=Medium, Review=High`
 - Tinggi (arsitektur baru, auth/security kritikal, kontrak lintas service): `Plan=High, Implement=High, Review=High`
 
-### Tahap 3: Susun dan Kirim Draft Issue
+### Tahap 3: Susun dan Review Draft Issue (1 per 1)
 
 1. Ambil template yang sesuai:
    - Parent / Epic Issue: baca [`assets/parent-issue.template.md`](./assets/parent-issue.template.md)
    - Standalone / Sub-Issue: baca [`assets/execution-issue.template.md`](./assets/execution-issue.template.md)
 2. Sesuaikan perintah verifikasi dan referensi lokal pada template dengan stack repo target. Sertakan hanya sub-bagian opsional yang relevan (**Skema Data / ERD** hanya bila mengakses/mengubah DB langsung; **Kontrak API Ringkas** diisi atau diekstrak dari spec BE bila endpoint spec berada di lokal/intranet atau untuk mode `autonomous`), lalu hapus bagian opsional yang tidak relevan.
-3. Kirim draft ke user sebelum menjalankan `gh issue create`. Tampilkan judul, hierarki (`Standalone`, `Parent`, atau `Sub-issue dari #<num>`), assignee, daftar label (termasuk ada atau tidaknya `agent:ready`), link dokumen/tiket, serta isi body draft (atau ringkasan terstruktur plus detail per sub-issue untuk Parent).
-4. Tunggu persetujuan atau revisi dari user. Jangan jalankan `gh issue create` sebelum draft disetujui, kecuali user memang meminta langsung dibuat tanpa review draft.
+3. Kirim draft ke user sebelum menjalankan `gh issue create`:
+   - **Standalone / Sub-Issue tunggal:** tampilkan 1 draft utuh (judul, hierarki, assignee, daftar label termasuk ada/tidaknya `agent:ready`, link dokumen/tiket, serta isi body), lalu tunggu persetujuan atau revisi.
+   - **Parent + Sub-Issues (multi-issue):**
+     - Jika daftar pemecahan sub-issue belum dikunci di Tahap 1, tampilkan dulu peta singkat urutan judul (Parent + Sub-issue 1..N) untuk konfirmasi struktur.
+     - **Tampilkan draft secara bertahap 1 per 1** dengan penanda progres (mis. `[Draft 1/4 — Parent Issue]`, lalu `[Draft 2/4 — Sub-issue 1]`, dst.). Setiap giliran cukup kirim **1 draft penuh** (metadata + isi body) lalu berhenti dan tunggu konfirmasi user (**setuju / revisi / skip**) sebelum menampilkan draft berikutnya.
+     - **Dilarang** menumpuk seluruh body Parent dan semua Sub-Issue dalam satu pesan sekaligus, kecuali user secara eksplisit meminta *"tampilkan semua sekaligus"* atau *"langsung buat tanpa review per satu"*.
+4. **Kapan publish dijalankan:** secara default, tunggu hingga **seluruh draft disetujui** baru jalankan `gh issue create` di Tahap 4 (agar revisi di sub-issue terakhir masih bisa diselaraskan ke Parent sebelum terpublish). Jika user secara eksplisit meminta *"publish tiap kali approve"*, jalankan `gh issue create` satu per satu segera setelah tiap draft disetujui.
 
 ### Tahap 4: Eksekusi dan Verifikasi di GitHub
 
