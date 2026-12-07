@@ -17,7 +17,7 @@ Pakai panduan ini ketika permintaan user masih punya bagian yang belum jelas seb
 
 - Posisi issue: Standalone Issue, Parent Issue (Epic), atau Sub-Issue.
   - Jika Sub-Issue, minta nomor `#<parent_number>` untuk ditautkan lewat GitHub Sub-issues API.
-  - Jika Parent Issue, kumpulkan daftar langkah yang ingin dipecah menjadi sub-issue. Jika user belum memecahnya, ajukan saran urutan sub-issue berdasarkan dependency dan batas scope tiap tahap.
+  - Jika Parent Issue, kumpulkan daftar langkah yang ingin dipecah menjadi sub-issue. Jika user belum memecahnya, ajukan saran pemecahan yang dikelompokkan ke dalam **Wave** (`Wave 1`, `Wave 2`, dst.) berdasarkan dependency: sub-issue dalam Wave yang sama dapat dikerjakan paralel, sedangkan Wave berikutnya bergantung pada (`blocked by`) sub-issue tertentu di Wave sebelumnya.
 
 ### 2. Assignee dan Referensi Eksternal
 

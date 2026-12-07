@@ -6,7 +6,7 @@ Referensi untuk fase pembuatan issue, penautan sub-issue, serta kontrak komunika
 
 | Label | Makna | Aturan Transisi |
 | :--- | :--- | :--- |
-| `agent:ready` | Issue siap diambil oleh autonomous agent atau scheduler. | Pasang hanya untuk mode `autonomous` yang siap langsung jalan. Jangan pasang pada mode `harness`. |
+| `agent:ready` | Issue siap diambil oleh autonomous agent atau scheduler. | Pasang hanya untuk mode `autonomous` yang siap langsung jalan dan **tidak terblokir** (`blocked by` kosong). Jangan pasang pada mode `harness` atau issue Wave lanjutan yang masih menunggu blocker selesai. |
 | `agent:in-progress` | Agent sedang mengerjakan issue ini. Scheduler wajib melewati issue ini. | Dipasang agent saat mulai bekerja atau saat resume setelah dijawab manusia. |
 | `agent:needs-input` | Agent berhenti menunggu klarifikasi manusia. | Dipasang agent setelah mengirim komentar `<!-- agent:question -->`. Scheduler hanya boleh resume jika komentar terakhir berasal dari manusia (bukan bot dan tidak memuat `<!-- agent:... -->`). |
 | `agent:in-review` | Lolos *Pre-Human Review Gate* dan PR sudah dibuka untuk review manusia. | Dipasang agent setelah membuka PR dengan reviewer manusia. |
@@ -81,9 +81,23 @@ gh api "repos/{owner}/{repo}/issues/<CHILD_NUM>" --jq .id
 gh api "repos/{owner}/{repo}/issues/<PARENT_NUM>/sub_issues" -X POST -F "sub_issue_id=<CHILD_DB_ID>"
 ```
 
-### C. Verifikasi Setelah Pembuatan
-Pastikan seluruh sub-issue tertaut dan metadata (label serta assignee) sesuai draft:
+### C. Tautkan Relasi Blocked By (GitHub Issue Dependencies API — Jika Tersedia)
+Untuk issue yang bergantung pada issue lain (misalnya Sub-Issue Wave 2 yang diblokir oleh Sub-Issue Wave 1), gunakan fitur built-in Issue Dependencies GitHub:
+
+```bash
+# Ambil database ID dari issue blocker (bukan nomor #issue)
+gh api "repos/{owner}/{repo}/issues/<BLOCKER_NUM>" --jq .id
+
+# Tandai <BLOCKED_NUM> sebagai blocked by <BLOCKER_DB_ID>
+gh api "repos/{owner}/{repo}/issues/<BLOCKED_NUM>/dependencies/blocked_by" -X POST -F "issue_id=<BLOCKER_DB_ID>"
+```
+
+**Fallback:** Jika endpoint mengembalikan `404` atau `403` (fitur built-in Issue Dependencies belum aktif pada repo/plan atau token tidak punya izin), jangan hentikan proses publish — pastikan relasi `Blocked by: #<BLOCKER_NUM>` tetap tertulis eksplisit di bagian `Agent Metadata` body issue dan beri tahu user pada laporan akhir.
+
+### D. Verifikasi Setelah Pembuatan
+Pastikan seluruh sub-issue tertaut, relasi `blocked_by` terpasang (bila tersedia), dan metadata (label serta assignee) sesuai draft:
 ```bash
 gh api "repos/{owner}/{repo}/issues/<PARENT_NUM>/sub_issues" --jq '.[].number'
+gh api "repos/{owner}/{repo}/issues/<BLOCKED_NUM>/dependencies/blocked_by" --jq '.[].number'
 gh issue view <ISSUE_NUM> --json number,title,labels,assignees
 ```

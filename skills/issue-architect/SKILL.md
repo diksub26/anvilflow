@@ -31,7 +31,7 @@ Pelajari konteks repo aktif lebih dulu (`AGENTS.md`, `README.md`, `ARCHITECTURE.
 
 Pastikan lima hal ini sudah jelas sebelum menyusun draft:
 1. Posisi issue: Standalone, Parent Issue (Epic), atau Sub-Issue (jika sub-issue, catat `#<parent_number>`).
-2. Pemecahan sub-issue (khusus Parent): kumpulkan langkah yang diinginkan user, dan ajukan saran pemecahan sub-issue yang logis bila user belum memecahnya.
+2. Pemecahan sub-issue & pengelompokan **Wave** (khusus Parent): kumpulkan langkah yang diinginkan user, ajukan saran pemecahan sub-issue bila belum dipecah, lalu kelompokkan ke dalam **Wave** (`Wave 1`, `Wave 2`, dst.) berdasarkan dependency — sub-issue dalam Wave yang sama bisa dikerjakan paralel, sedangkan Wave berikutnya bergantung pada (`blocked by`) sub-issue tertentu di Wave sebelumnya.
 3. Assignee: default `@me`, username lain, atau kosong.
 4. Link dokumen atau tiket: tanyakan apakah ada link Asana, Jira, Linear, PRD, Figma, ERD, atau issue/PR terkait untuk dilampirkan.
 5. Scope, kontrak, dan `Development Mode`: tentukan apakah tahap implementasi dikerjakan secara `autonomous` (agent/scheduler) atau `harness` (interaktif di IDE), lalu kunci area/service terdampak, skema data/kontrak/edge case, dan base branch PR.
@@ -77,8 +77,9 @@ Cocokkan `Execution Skill` dengan skill yang tersedia di repo target (jika ada).
 3. Kirim draft ke user sebelum menjalankan `gh issue create`:
    - **Standalone / Sub-Issue tunggal:** tampilkan 1 draft utuh (judul, hierarki, assignee, daftar label termasuk ada/tidaknya `agent:ready`, link dokumen/tiket, serta isi body), lalu tunggu persetujuan atau revisi.
    - **Parent + Sub-Issues (multi-issue):**
-     - Jika daftar pemecahan sub-issue belum dikunci di Tahap 1, tampilkan dulu peta singkat urutan judul (Parent + Sub-issue 1..N) untuk konfirmasi struktur.
-     - **Tampilkan draft secara bertahap 1 per 1** dengan penanda progres (mis. `[Draft 1/4 — Parent Issue]`, lalu `[Draft 2/4 — Sub-issue 1]`, dst.). Setiap giliran cukup kirim **1 draft penuh** (metadata + isi body) lalu berhenti dan tunggu konfirmasi user (**setuju / revisi / skip**) sebelum menampilkan draft berikutnya.
+     - Jika daftar pemecahan sub-issue dan pengelompokan Wave belum dikunci di Tahap 1, tampilkan dulu peta singkat urutan **Wave** + judul + relasi dependency (`Blocked by: ...`) untuk konfirmasi struktur.
+     - **Tampilkan draft secara bertahap 1 per 1** dengan penanda progres (mis. `[Draft 1/4 — Parent Issue]`, lalu `[Draft 2/4 — Wave 1 / Sub-issue 1]`, dst.). Setiap giliran cukup kirim **1 draft penuh** (metadata + isi body) lalu berhenti dan tunggu konfirmasi user (**setuju / revisi / skip**) sebelum menampilkan draft berikutnya.
+     - **Aturan `agent:ready` untuk issue yang terblokir:** pada mode `autonomous`, pasang `agent:ready` hanya pada issue yang tidak memiliki blocker (mis. Wave 1). Issue di Wave berikutnya yang masih `blocked by` issue lain jangan diberi `agent:ready` dulu agar agent/scheduler tidak mengambilnya sebelum prasyarat selesai.
      - **Dilarang** menumpuk seluruh body Parent dan semua Sub-Issue dalam satu pesan sekaligus, kecuali user secara eksplisit meminta *"tampilkan semua sekaligus"* atau *"langsung buat tanpa review per satu"*.
 4. **Kapan publish dijalankan:** secara default, tunggu hingga **seluruh draft disetujui** baru jalankan `gh issue create` di Tahap 4 (agar revisi di sub-issue terakhir masih bisa diselaraskan ke Parent sebelum terpublish). Jika user secara eksplisit meminta *"publish tiap kali approve"*, jalankan `gh issue create` satu per satu segera setelah tiap draft disetujui.
 
@@ -88,13 +89,14 @@ Setelah draft disetujui, baca [`references/bot-and-labels.md`](./references/bot-
 1. Pastikan label `agent:*` yang dibutuhkan sudah ada di repo target. Jika belum ada, buat lebih dulu lewat `gh label create`.
 2. Buat Parent Issue (jika ada), lalu buat semua Sub-Issues memakai `gh issue create`.
 3. Tautkan setiap Sub-Issue ke Parent Issue lewat GitHub Sub-issues API (`POST repos/{owner}/{repo}/issues/<PARENT>/sub_issues`).
-4. Verifikasi bahwa seluruh sub-issue tertaut dengan label dan assignee yang sesuai draft, lalu kirim semua link issue yang terbentuk ke user.
+4. Jika ada dependency antar issue (mis. antar Wave), tautkan menggunakan fitur built-in **GitHub Issue Dependencies API** (`POST repos/{owner}/{repo}/issues/<BLOCKED_NUM>/dependencies/blocked_by` dengan `-F "issue_id=<BLOCKER_DB_ID>"`). Jika fitur built-in tidak tersedia atau gagal (`404`/`403`), pastikan relasi `Blocked by: #<num>` tercatat di body issue sebagai fallback dan beri tahu user.
+5. Verifikasi bahwa seluruh sub-issue tertaut ke Parent, relasi `blocked_by` terpasang (bila tersedia), serta label dan assignee sesuai draft, lalu kirim semua link issue yang terbentuk ke user (dikelompokkan per Wave bila multi-issue).
 
 ## Checklist Akhir
 
 - [ ] Semua ambiguitas kontrak, skema data/ERD (bila menyentuh DB/API), dan scope sudah terjawab (khusus `autonomous`: tanpa celah ambigu).
 - [ ] Draft issue sudah disetujui user sebelum dipublish ke GitHub.
-- [ ] Assignee, hierarki (parent/sub-issue), dan link dokumen/tiket (jika ada) sudah terpasang.
+- [ ] Assignee, hierarki (parent/sub-issue), pengelompokan Wave, relasi `blocked by` (built-in Issue Dependencies API bila tersedia, atau fallback di body), dan link dokumen/tiket (jika ada) sudah terpasang.
 - [ ] Bagian `Agent Metadata` dan `Pre-Human Review Gate` terpasang di setiap issue eksekusi dan sub-issue.
-- [ ] Label `agent:ready` hanya dipasang pada issue `autonomous` yang memang siap langsung dijalankan.
-- [ ] Penautan Sub-issues API, label, dan assignee sudah diverifikasi lewat `gh`.
+- [ ] Label `agent:ready` hanya dipasang pada issue `autonomous` yang siap langsung dijalankan dan tidak sedang terblokir oleh issue lain.
+- [ ] Penautan Sub-issues API, Issue Dependencies API (`blocked_by`), label, dan assignee sudah diverifikasi lewat `gh`.

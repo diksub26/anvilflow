@@ -5,6 +5,7 @@
 - **Target Scope:** `<service / modul / package / repo>`
 - **Execution Skill:** `<nama skill lokal repo jika ada, atau ->`
 - **Model Plan:** Plan=`High`, Implement=`Medium`, Review=`High`
+- **Wave / Dependency:** `Wave <N>` | Blocked by: `#<num>` *(hapus atau isi `-` jika standalone / tanpa blocker)*
 - **Reviewer / Owner:** `@<github_username>`
 
 ## Ringkasan dan Konteks
